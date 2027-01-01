@@ -318,7 +318,7 @@ function liveGuideRect() {
   if (!vw || !vh) return null;
   const scale = Number($("guideRange").value) / 100;
   const zoom = Number($("zoomRange").value) / 10;
-  const w = vw * scale / zoom, h = Math.min(vh * 0.22, vw * scale * 0.28) / zoom;
+  const w = vw * scale / zoom, h = Math.min(vh * 0.14, vw * scale * 0.16) / zoom;
   return { x: (vw - w) / 2, y: (vh - h) / 2, w: w, h: h, vw: vw, vh: vh };
 }
 function updateLiveGuide() {
