@@ -439,7 +439,7 @@ async function pauseLiveAutoWithCode(rawCode, codeToLookup, text, multiple) {
     const up = String(text || "").toUpperCase().replace(/[^A-Z]/g, "");
     let autoNote = "";
     if (up.includes("NOTFORSALE") || up.includes("NOTFORSAL")) autoNote = "NOT FOR SALE";
-    else if (up.includes("SECRET") || up.includes("SECRE")) autoNote = "シークレット";
+    else if (up.includes("SECRET") || up.includes("SECRE") || up.includes("SECR") || up.includes("ECRET")) autoNote = "シークレット";
     if (!autoNote) {
       // 型番の下の小さい表記（SECRET等）だけ、色成分で大きく読み直す
       try {
@@ -449,7 +449,7 @@ async function pauseLiveAutoWithCode(rawCode, codeToLookup, text, multiple) {
           const r2 = await worker.recognize(canvas);
           const up2 = String(r2.data.text || "").toUpperCase().replace(/[^A-Z]/g, "");
           if (up2.includes("NOTFORSALE") || up2.includes("NOTFORSAL")) { autoNote = "NOT FOR SALE"; break; }
-          if (up2.includes("SECRET") || up2.includes("SECRE")) { autoNote = "シークレット"; break; }
+          if (up2.includes("SECRET") || up2.includes("SECRE") || up2.includes("SECR") || up2.includes("ECRET")) { autoNote = "シークレット"; break; }
         }
       } catch (e) {}
     }
