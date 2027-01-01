@@ -320,7 +320,7 @@ function liveGuideRect() {
   if (!vw || !vh) return null;
   const scale = Number($("guideRange").value) / 100;
   const zoom = Number($("zoomRange").value) / 10;
-  const w = vw * scale / zoom, h = Math.min(vh * 0.14, vw * scale * 0.16) / zoom;
+  const w = vw * scale / zoom, h = Math.min(vh * 0.20, vw * scale * 0.24) / zoom;
   return { x: (vw - w) / 2, y: (vh - h) / 2, w: w, h: h, vw: vw, vh: vh };
 }
 function updateLiveGuide() {
@@ -436,6 +436,11 @@ async function pauseLiveAutoWithCode(rawCode, codeToLookup, text, multiple) {
     status("型番候補が複数読めたので自動読み取りを止めました。正しい候補をタップしてください。");
   } else {
     readCode = rawCode; readSource = "ocr";
+    const up = String(text || "").toUpperCase().replace(/[^A-Z]/g, "");
+    let autoNote = "";
+    if (up.includes("NOTFORSALE") || up.includes("NOTFORSAL")) autoNote = "NOT FOR SALE";
+    else if (up.includes("SECRET") || up.includes("SECRE")) autoNote = "シークレット";
+    if (autoNote) $("noteInput").value = autoNote;
     $("codeInput").value = codeToLookup;
     renderCandidates([codeToLookup]);
     lookup();
@@ -668,7 +673,7 @@ function getOcrWorker() {
       const w = await Tesseract.createWorker("eng");
       await w.setParameters({
         tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- ",
-        tessedit_pageseg_mode: "7"
+        tessedit_pageseg_mode: "6"
       });
       return w;
     })().catch(e => { ocrWorkerPromise = null; throw e; });
