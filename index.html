@@ -470,7 +470,8 @@ async function runLiveAutoFrame() {
     const r = await worker.recognize(canvas);
     if (!liveAutoEnabled || liveAutoPaused) return;   // OCR中に止められた場合
     const text = r.data.text || "";
-    const codes = extractCodes(text);
+    let codes = extractCodes(text);
+    if (!codes.length) { const fz = fuzzyFromText(text); if (fz) codes = [fz]; }
     if (!codes.length) {
       liveNoCandidateStreak++;
       // カードが外れたらしい（2回連続で何も読めない）ら、登録直後の無視を解除して同型番の次も読めるようにする
@@ -611,6 +612,34 @@ function makeCanvasFrom(img, srcW, srcH, xFrom, yFrom, xTo, yTo, variant, opts) 
   }
   ctx.putImageData(data, 0, 0);
   return c;
+}
+
+// OCR文字列の中の「型番らしき並び」をDBと照合し、近いものが1つだけなら候補にする
+function fuzzyFromText(text) {
+  const tokens = String(text || "").toUpperCase().replace(/[^A-Z0-9]/g, " ").split(/\s+/).filter(t => t.length >= 5);
+  const joined = tokens.join("");
+  const cands = new Set(tokens);
+  for (let i = 0; i + 7 <= joined.length; i++) for (let len = 7; len <= 12 && i + len <= joined.length; len++) cands.add(joined.slice(i, i + len));
+  function dist(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 99;
+    const dp = Array.from({length: a.length + 1}, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+      dp[i][j] = Math.min(dp[i-1][j] + 1, dp[i][j-1] + 1, dp[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    return dp[a.length][b.length];
+  }
+  let best = null, bestD = 99, secondD = 99;
+  for (const r of db) {
+    const key = normalizeCode(r["型番"]);
+    if (key.length < 6) continue;
+    for (const c of cands) {
+      if (Math.abs(c.length - key.length) > 1) continue;
+      const d = dist(c, key);
+      if (d < bestD) { secondD = bestD; bestD = d; best = r["型番"]; }
+      else if (d < secondD && normalizeCode(best || "") !== key) secondD = d;
+    }
+  }
+  return (best && bestD <= 2 && secondD > bestD) ? best : null;
 }
 // OCRで誤読しやすい文字を直してDBに当たるか試す（O→0, I→1 など）
 function fuzzyDbCodes(code) {
