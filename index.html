@@ -451,7 +451,7 @@ async function runLiveAutoFrame() {
     const y1 = Math.min(g.vh, g.y + g.h + (mode === 2 ? g.h * 0.25 : 0));
     const canvas = makeCanvasFrom(v, g.vw, g.vh,
       x0 / g.vw, y0 / g.vh, x1 / g.vw, y1 / g.vh, variant,
-      { targetWidth: 1400, maxHeight: 420 });
+      { targetWidth: 900, maxHeight: 300 });
     const worker = await getOcrWorker();
     const r = await worker.recognize(canvas);
     if (!liveAutoEnabled || liveAutoPaused) return;   // OCR中に止められた場合
@@ -463,7 +463,7 @@ async function runLiveAutoFrame() {
       if (liveIgnoreCode && liveNoCandidateStreak >= 2) { liveIgnoreCode = ""; liveIgnoreUntil = 0; }
       if (liveCandidateKey && Date.now() - liveCandidateAt > 2500) resetLiveStreak();
       const snippet = text.replace(/\s+/g, " ").trim().slice(0, 60);
-      setLiveCandidate("自動読み取り中… 型番を探しています（型番を枠に合わせ、少し近づけてください）" + (snippet ? "<br>読めた文字: " + esc(snippet) : ""));
+      setLiveCandidate("自動読み取り中… 型番を探しています（" + (n + 1) + "回目）" + (snippet ? "<br>読めた文字: " + esc(snippet) : "<br>読めた文字: なし"));
       return;
     }
     liveNoCandidateStreak = 0;
