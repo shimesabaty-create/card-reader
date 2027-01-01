@@ -90,6 +90,8 @@
     <div id="liveGuide"><div id="liveGuideLabel">右下の型番をこの枠に合わせてください</div></div>
   </div>
   <div id="liveCandidate"></div>
+  <label>カメラズーム: <span id="zoomVal">1.0</span>倍（ピントが合う距離で型番を大きく）</label>
+  <input type="range" id="zoomRange" min="10" max="30" value="10" style="width:100%">
   <label>型番枠の幅: <span id="guideVal">85</span>%（型番が枠に収まるよう調整）</label>
   <input type="range" id="guideRange" min="50" max="100" value="85" style="width:100%">
   <div class="meta">自動読み取り中は、カード右下の型番だけを緑の枠に合わせると繰り返し読みます。照合できたら自動で止まり、確認画面に進みます（登録はEnter／ボタン）。ライブカメラはHTTPSまたはlocalhostで開いた場合のみ使えます。</div>
@@ -311,7 +313,8 @@ function liveGuideRect() {
   const v = $("video"), vw = v.videoWidth, vh = v.videoHeight;
   if (!vw || !vh) return null;
   const scale = Number($("guideRange").value) / 100;
-  const w = vw * scale, h = Math.min(vh * 0.22, w * 0.28);
+  const zoom = Number($("zoomRange").value) / 10;
+  const w = vw * scale / zoom, h = Math.min(vh * 0.22, vw * scale * 0.28) / zoom;
   return { x: (vw - w) / 2, y: (vh - h) / 2, w: w, h: h, vw: vw, vh: vh };
 }
 function updateLiveGuide() {
@@ -323,13 +326,20 @@ function updateLiveGuide() {
   const s = Math.min(ew / g.vw, eh / g.vh);
   const dw = g.vw * s, dh = g.vh * s;
   const ox = (ew - dw) / 2, oy = (eh - dh) / 2;
+  const zoom = Number($("zoomRange").value) / 10;
   const el = $("liveGuide");
-  el.style.left = (ox + g.x * s) + "px";
-  el.style.top = (oy + g.y * s) + "px";
-  el.style.width = (g.w * s) + "px";
-  el.style.height = (g.h * s) + "px";
+  el.style.left = (ox + (g.x - g.vw / 2) * s * zoom + g.vw * s / 2) + "px";
+  el.style.top = (oy + (g.y - g.vh / 2) * s * zoom + g.vh * s / 2) + "px";
+  el.style.width = (g.w * s * zoom) + "px";
+  el.style.height = (g.h * s * zoom) + "px";
 }
 $("guideRange").addEventListener("input", updateLiveGuide);
+$("zoomRange").addEventListener("input", async () => {
+  const zoom = Number($("zoomRange").value) / 10;
+  $("zoomVal").textContent = zoom.toFixed(1);
+  $("video").style.transform = "scale(" + zoom + ")";
+  updateLiveGuide();
+});
 $("video").addEventListener("loadedmetadata", updateLiveGuide);
 window.addEventListener("resize", updateLiveGuide);
 
