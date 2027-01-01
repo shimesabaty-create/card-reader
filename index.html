@@ -667,7 +667,7 @@ function getOcrWorker() {
       const w = await Tesseract.createWorker("eng");
       await w.setParameters({
         tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- ",
-        tessedit_pageseg_mode: "6"
+        tessedit_pageseg_mode: "7"
       });
       return w;
     })().catch(e => { ocrWorkerPromise = null; throw e; });
