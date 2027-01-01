@@ -90,6 +90,7 @@
     <div id="liveGuide"><div id="liveGuideLabel">右下の型番をこの枠に合わせてください</div></div>
   </div>
   <div id="liveCandidate"></div>
+  <div class="row"><div style="flex:0 0 110px"><label>数量</label><input type="number" id="qtyQuick" value="1" min="1" step="1" inputmode="numeric"></div><div><label>&nbsp;</label><button id="addBtnQuick" style="width:100%;font-size:19px;padding:14px">登録する</button></div></div>
   <label>カメラズーム: <span id="zoomVal">1.0</span>倍（ピントが合う距離で型番を大きく）</label>
   <input type="range" id="zoomRange" min="10" max="30" value="10" style="width:100%">
   <label>型番枠の幅: <span id="guideVal">85</span>%（型番が枠に収まるよう調整）</label>
@@ -929,6 +930,9 @@ $("searchInput").addEventListener("input", () => {
 });
 
 // ---------- 在庫登録 ----------
+$("qtyQuick").addEventListener("input", () => { $("qtyInput").value = $("qtyQuick").value; });
+$("qtyInput").addEventListener("input", () => { $("qtyQuick").value = $("qtyInput").value; });
+$("addBtnQuick").addEventListener("click", () => { $("qtyInput").value = $("qtyQuick").value; $("addBtn").click(); $("qtyQuick").value = "1"; });
 $("addBtn").addEventListener("click", () => {
   const code = $("codeInput").value.trim();
   const name = $("nameInput").value.trim();
