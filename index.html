@@ -494,6 +494,17 @@ async function runLiveAutoFrame() {
     let codes = extractCodes(text);
     if (!codes.length) { const fz = fuzzyFromText(text); if (fz) codes = [fz]; }
     if (!codes.length) {
+      const old = String(text).match(/([A-Z])?\s*(\d{3})\s*\/\s*(\d{3})/);
+      if (old) {
+        const num = old[2], rarity = old[1] || "";
+        let cands = db.filter(r => normalizeCode(r["型番"]).endsWith(num) && /-/.test(r["型番"]));
+        if (rarity) { const f = cands.filter(r => (r["レアリティ"] || "").split(",").includes(rarity)); if (f.length) cands = f; }
+        const uniq = [...new Set(cands.map(r => r["型番"]))].slice(0, 30);
+        if (uniq.length === 1) codes = uniq;
+        else if (uniq.length > 1) { await pauseLiveAutoWithCode(num + "/" + old[3], "", text, uniq); return; }
+      }
+    }
+    if (!codes.length) {
       liveNoCandidateStreak++;
       // カードが外れたらしい（2回連続で何も読めない）ら、登録直後の無視を解除して同型番の次も読めるようにする
       if (liveIgnoreCode && liveNoCandidateStreak >= 2) { liveIgnoreCode = ""; liveIgnoreUntil = 0; }
@@ -882,7 +893,7 @@ function renderReadFailure(codes) {
   const snip = ocrSnippet();
   const cand = codes.length
     ? `<div>型番候補が ${codes.length} 件あります。正しいものをタップしてください。</div>` +
-      codes.map(c => `<span class="chip" data-code="${esc(c)}">${esc(c)}</span>`).join("")
+      codes.map(c => { const m = findInDB(c); return `<span class="chip" data-code="${esc(c)}">${esc(c)}${m ? " " + esc(m["カード名"]) : ""}</span>`; }).join("")
     : `<div>型番を読み取れませんでした。撮影範囲を変えて再撮影するか、型番を手入力してください。</div>`;
   $("matchResult").innerHTML =
     `<div class="confirm confirm-ng"><span class="confirm-badge">⚠ ${codes.length ? "候補が複数あります" : "読み取れませんでした"}</span>
