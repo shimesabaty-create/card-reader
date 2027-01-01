@@ -21,8 +21,8 @@
     font-size: 16px; padding: 10px; border: 1px solid #ccc; border-radius: 8px; width: 100%; margin: 4px 0 8px; }
   label { font-size: 13px; color: #444; display: block; margin-top: 6px; }
   .row { display: flex; gap: 8px; } .row > div { flex: 1; }
-  #preview, #video { width: 100%; max-height: 40vh; object-fit: contain; background: #111; border-radius: 8px; display: none; }
-  #liveWrap { position: relative; display: none; overflow: hidden; border-radius: 8px; height: 40vh; background: #111; }
+  #preview, #video { width: 100%; max-height: 28vh; object-fit: contain; background: #111; border-radius: 8px; display: none; }
+  #liveWrap { position: relative; display: none; overflow: hidden; border-radius: 8px; height: 28vh; background: #111; }
   #liveWrap #video { display: block; width: 100%; height: 100%; max-height: none; object-fit: contain; }
   #liveGuide { position: absolute; border: 3px solid #22c55e; border-radius: 10px; pointer-events: none;
     box-shadow: 0 0 0 9999px rgba(0,0,0,.28); }
@@ -88,9 +88,9 @@
   <div id="liveWrap">
     <video id="video" playsinline muted></video>
     <div id="liveGuide"><div id="liveGuideLabel">右下の型番をこの枠に合わせてください</div></div>
+    <div id="bigCardName" style="display:none;position:absolute;left:4px;right:4px;bottom:4px;font-size:26px;font-weight:bold;text-align:center;padding:10px;border:3px solid #16a34a;border-radius:12px;background:rgba(240,253,244,.95);color:#14532d;z-index:5"></div>
   </div>
   <div id="liveCandidate"></div>
-  <div id="bigCardName" style="display:none;font-size:30px;font-weight:bold;text-align:center;padding:14px;margin:8px 0;border:3px solid #16a34a;border-radius:12px;background:#f0fdf4;color:#14532d"></div>
   <div class="row"><div style="flex:0 0 110px"><label>数量</label><input type="number" id="qtyQuick" value="1" min="1" step="1" inputmode="numeric"></div><div><label>&nbsp;</label><button id="addBtnQuick" style="width:100%;font-size:19px;padding:14px">登録する</button></div></div>
   <label>カメラズーム: <span id="zoomVal">3.0</span>倍（ピントが合う距離で型番を大きく）</label>
   <input type="range" id="zoomRange" min="10" max="40" value="30" style="width:100%">
