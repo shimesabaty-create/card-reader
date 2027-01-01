@@ -90,6 +90,7 @@
     <div id="liveGuide"><div id="liveGuideLabel">右下の型番をこの枠に合わせてください</div></div>
   </div>
   <div id="liveCandidate"></div>
+  <div id="bigCardName" style="display:none;font-size:30px;font-weight:bold;text-align:center;padding:14px;margin:8px 0;border:3px solid #16a34a;border-radius:12px;background:#f0fdf4;color:#14532d"></div>
   <div class="row"><div style="flex:0 0 110px"><label>数量</label><input type="number" id="qtyQuick" value="1" min="1" step="1" inputmode="numeric"></div><div><label>&nbsp;</label><button id="addBtnQuick" style="width:100%;font-size:19px;padding:14px">登録する</button></div></div>
   <label>カメラズーム: <span id="zoomVal">2.0</span>倍（ピントが合う距離で型番を大きく）</label>
   <input type="range" id="zoomRange" min="10" max="30" value="20" style="width:100%">
@@ -889,6 +890,7 @@ function lookup() {
        </div>
        ${readLineHTML(currentMatch["型番"])}
        <div class="confirm-summary" id="confirmSummary">${esc(confirmSummaryText())}</div></div>`;
+    const bn = $("bigCardName"); bn.textContent = currentMatch["カード名"] + "（" + currentMatch["型番"] + "）"; bn.style.display = "block";
     status("照合できました（まだ登録されていません）。内容と数量を確認して「登録する」ボタンかEnterキーで登録してください。");
     const q = $("qtyQuick"); if (!q.value) q.value = "1"; $("qtyInput").value = q.value;
   } else if (code) {
@@ -959,7 +961,7 @@ $("addBtn").addEventListener("click", () => {
   // 次の読み取りへ: 数量を1に戻し、確認エリアを空にする（ボックス名は維持）
   $("qtyInput").value = "1";
   $("codeInput").value = ""; $("nameInput").value = ""; $("noteInput").value = "";
-  $("matchResult").innerHTML = ""; $("candidates").innerHTML = "";
+  $("matchResult").innerHTML = ""; $("candidates").innerHTML = ""; $("bigCardName").style.display = "none"; $("bigCardName").textContent = "";
   currentMatch = null; readCode = ""; readSource = ""; lastOcrText = "";
   // ライブ自動読み取り中なら、同じカードを再確定しないよう無視設定をして自動再開する
   if (liveAutoEnabled) {
