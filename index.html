@@ -474,7 +474,7 @@ async function runLiveAutoFrame() {
     // 枠基準で右下だけを切り取る（狭いほど速い）。数回に1回は少し広め／二値化も試す。
     const n = liveFrameCount++;
     let x0, y0, variant = "gray";
-    const mode = n % 6;
+    const mode = n % 8;
     // 枠そのもの（型番だけ）を切り取る。数回に1回、少し広め／二値化／反転を試す。
     const mx = mode === 2 ? g.w * 0.06 : 0, my = mode === 2 ? g.h * 0.25 : 0;
     x0 = Math.max(0, g.x - mx); y0 = Math.max(0, g.y - my);
@@ -482,8 +482,10 @@ async function runLiveAutoFrame() {
     if (mode === 3) variant = "otsu";
     if (mode === 4) variant = "color";
     if (mode === 5) variant = "channel";
+    if (mode === 6) variant = "invert";
+    if (mode === 7) variant = "gray";
     const x1 = Math.min(g.vw, g.x + g.w + (mode === 2 ? g.w * 0.06 : 0));
-    const y1 = Math.min(g.vh, g.y + g.h + (mode === 2 ? g.h * 0.25 : 0));
+    const y1 = Math.min(g.vh, g.y + (mode >= 6 ? g.h * 0.55 : g.h) + (mode === 2 ? g.h * 0.25 : 0));
     const canvas = makeCanvasFrom(v, g.vw, g.vh,
       x0 / g.vw, y0 / g.vh, x1 / g.vw, y1 / g.vh, variant,
       { targetWidth: 900, maxHeight: 300 });
