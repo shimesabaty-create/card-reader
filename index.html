@@ -440,8 +440,7 @@ async function pauseLiveAutoWithCode(rawCode, codeToLookup, text, multiple) {
     lookup();
     setLiveCandidate("読み取り成功: <b>" + esc(codeToLookup) + "</b>（自動読み取りは一時停止中。登録すると自動で再開します）");
   }
-  const mr = $("matchResult");
-  if (mr) mr.scrollIntoView({ behavior: "smooth", block: "center" });
+  // カメラ付近の数量・登録ボタンで完結させるため、下へは飛ばない
 }
 
 async function runLiveAutoFrame() {
@@ -891,7 +890,7 @@ function lookup() {
        ${readLineHTML(currentMatch["型番"])}
        <div class="confirm-summary" id="confirmSummary">${esc(confirmSummaryText())}</div></div>`;
     status("照合できました（まだ登録されていません）。内容と数量を確認して「登録する」ボタンかEnterキーで登録してください。");
-    const q = $("qtyInput"); if (!q.value) q.value = "1"; q.focus(); q.select();
+    const q = $("qtyQuick"); if (!q.value) q.value = "1"; $("qtyInput").value = q.value;
   } else if (code) {
     const snip = ocrSnippet();
     $("matchResult").innerHTML =
