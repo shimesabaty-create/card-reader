@@ -440,6 +440,19 @@ async function pauseLiveAutoWithCode(rawCode, codeToLookup, text, multiple) {
     let autoNote = "";
     if (up.includes("NOTFORSALE") || up.includes("NOTFORSAL")) autoNote = "NOT FOR SALE";
     else if (up.includes("SECRET") || up.includes("SECRE")) autoNote = "シークレット";
+    if (!autoNote) {
+      // 型番の下の小さい表記（SECRET等）だけ、色成分で大きく読み直す
+      try {
+        const v = $("video"), g = liveGuideRect(), worker = await getOcrWorker();
+        for (const variant of ["color", "channel", "invert"]) {
+          const canvas = makeCanvasFrom(v, g.vw, g.vh, g.x / g.vw, (g.y + g.h * 0.35) / g.vh, (g.x + g.w) / g.vw, Math.min(g.vh, g.y + g.h * 1.25) / g.vh, variant, { targetWidth: 1200, maxHeight: 400 });
+          const r2 = await worker.recognize(canvas);
+          const up2 = String(r2.data.text || "").toUpperCase().replace(/[^A-Z]/g, "");
+          if (up2.includes("NOTFORSALE") || up2.includes("NOTFORSAL")) { autoNote = "NOT FOR SALE"; break; }
+          if (up2.includes("SECRET") || up2.includes("SECRE")) { autoNote = "シークレット"; break; }
+        }
+      } catch (e) {}
+    }
     if (autoNote) $("noteInput").value = autoNote;
     $("codeInput").value = codeToLookup;
     renderCandidates([codeToLookup]);
@@ -899,7 +912,7 @@ function lookup() {
        </div>
        ${readLineHTML(currentMatch["型番"])}
        <div class="confirm-summary" id="confirmSummary">${esc(confirmSummaryText())}</div></div>`;
-    const bn = $("bigCardName"); bn.textContent = currentMatch["カード名"] + "（" + currentMatch["型番"] + "）"; bn.style.display = "block";
+    const bn = $("bigCardName"); bn.textContent = currentMatch["カード名"] + "（" + currentMatch["型番"] + "）" + ($("noteInput").value ? " ［" + $("noteInput").value + "］" : ""); bn.style.display = "block";
     status("照合できました（まだ登録されていません）。内容と数量を確認して「登録する」ボタンかEnterキーで登録してください。");
     const q = $("qtyQuick"); if (!q.value) q.value = "1"; $("qtyInput").value = q.value;
   } else if (code) {
