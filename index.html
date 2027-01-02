@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>バトスピ在庫登録システム ver.1.09（非公式ファンツール）</title>
+<title>バトスピ在庫登録システム ver.1.10（非公式ファンツール）</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: sans-serif; margin: 0; padding: 12px; background: #f4f4f6; color: #222; }
@@ -73,7 +73,7 @@
 </style>
 </head>
 <body>
-<h1>バトスピ在庫登録システム ver.1.09（非公式ファンツール）</h1>
+<h1>バトスピ在庫登録システム ver.1.10（非公式ファンツール）</h1>
 <div class="sub">撮影→型番OCR（端末側で実行）→照合→確認して「登録」ボタン／Enterキーで在庫登録。読み取っただけでは登録されません。読めないカードは「未判定」に溜めて、あとでまとめて確認できます。</div>
 <div id="status"></div>
 <section><label>ボックス名（登録先の箱）</label><select id="boxSelectTop" style="font-size:19px;padding:12px;width:100%"></select><div class="row"><div><input type="text" id="newBoxTop" placeholder="新しい箱番号"></div><div style="flex:0 0 110px"><button id="addBoxTop" class="secondary" style="width:100%">箱を追加</button></div></div></section>
@@ -975,7 +975,7 @@ function lookup() {
        ${readLineHTML(currentMatch["型番"])}
        <div class="confirm-summary" id="confirmSummary">${esc(confirmSummaryText())}</div></div>`;
     const bn = $("bigCardName"); const exist = inventory.filter(r => normalizeCode(r["型番"]) === normalizeCode(currentMatch["型番"]));
-    bn.textContent = currentMatch["カード名"] + "（" + currentMatch["型番"] + "）" + ($("noteInput").value ? " ［" + $("noteInput").value + "］" : "") + (exist.length ? " ／ 登録済み: " + exist.map(r => r["箱番号"] + "に" + r["数量"] + "枚").join("、") : ""); bn.style.display = "block";
+    bn.textContent = currentMatch["カード名"] + "（" + currentMatch["型番"] + "）" + ($("noteInput").value ? " ［" + $("noteInput").value + "］" : "") + (exist.length ? " ／ 登録済み: " + Object.entries(exist.reduce((a,r)=>{a[r["箱番号"]]=(a[r["箱番号"]]||0)+Number(r["数量"]||0);return a;},{})).map(([b,q])=>b+"に"+q+"枚").join("、") : ""); bn.style.display = "block";
     status("照合できました（まだ登録されていません）。内容と数量を確認して「登録する」ボタンかEnterキーで登録してください。");
     const q = $("qtyQuick"); if (!q.value) q.value = "1"; $("qtyInput").value = q.value;
   } else if (code) {
