@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>バトスピ在庫登録システム ver.1.00（非公式ファンツール）</title>
+<title>バトスピ在庫登録システム ver.1.01（非公式ファンツール）</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: sans-serif; margin: 0; padding: 12px; background: #f4f4f6; color: #222; }
@@ -73,9 +73,10 @@
 </style>
 </head>
 <body>
-<h1>バトスピ在庫登録システム ver.1.00（非公式ファンツール）</h1>
+<h1>バトスピ在庫登録システム ver.1.01（非公式ファンツール）</h1>
 <div class="sub">撮影→型番OCR（端末側で実行）→照合→確認して「登録」ボタン／Enterキーで在庫登録。読み取っただけでは登録されません。読めないカードは「未判定」に溜めて、あとでまとめて確認できます。</div>
 <div id="status"></div>
+<section><label>ボックス名（登録先の箱）</label><select id="boxSelectTop" style="font-size:19px;padding:12px;width:100%"></select></section>
 
 <section>
   <h2>1. 撮影</h2>
@@ -836,6 +837,7 @@ function renderBoxOptions(keep) {
   $("boxSelect").innerHTML = names.map(n =>
     `<option value="${esc(n)}"${n === selectedBox ? " selected" : ""}>${esc(n)}${counts[n] ? "（" + counts[n] + "枚）" : ""}</option>`).join("");
   $("boxSelect").value = selectedBox;
+  const top = $("boxSelectTop"); if (top) { top.innerHTML = $("boxSelect").innerHTML; top.value = selectedBox; }
   updateConfirmSummary();
 }
 function addBox(name) {
@@ -854,6 +856,7 @@ $("addBoxBtn").addEventListener("click", () => {
 $("newBoxInput").addEventListener("keydown", e => {
   if (e.key === "Enter") { e.preventDefault(); $("addBoxBtn").click(); }
 });
+$("boxSelectTop").addEventListener("change", () => { $("boxSelect").value = $("boxSelectTop").value; $("boxSelect").dispatchEvent(new Event("change")); });
 $("boxSelect").addEventListener("change", () => {
   selectedBox = $("boxSelect").value;
   saveAll(); updateConfirmSummary();
