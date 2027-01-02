@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>バトスピ在庫登録システム ver.1.16（非公式ファンツール）</title>
+<title>バトスピ在庫登録システム ver.1.17（非公式ファンツール）</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: sans-serif; margin: 0; padding: 12px; background: #f4f4f6; color: #222; }
@@ -73,7 +73,7 @@
 </style>
 </head>
 <body>
-<h1>バトスピ在庫登録システム ver.1.16（非公式ファンツール）</h1>
+<h1>バトスピ在庫登録システム ver.1.17（非公式ファンツール）</h1>
 <div class="sub">撮影→型番OCR（端末側で実行）→照合→確認して「登録」ボタン／Enterキーで在庫登録。読み取っただけでは登録されません。読めないカードは「未判定」に溜めて、あとでまとめて確認できます。</div>
 <div id="status"></div>
 <section><label>ボックス名（登録先の箱）</label><select id="boxSelectTop" style="font-size:19px;padding:12px;width:100%"></select><div class="row"><div><input type="text" id="newBoxTop" placeholder="新しい箱番号"></div><div style="flex:0 0 110px"><button id="addBoxTop" class="secondary" style="width:100%">箱を追加</button></div></div></section>
@@ -588,7 +588,7 @@ async function runLiveAutoFrame() {
     if (liveCandidateKey === pickKey && Date.now() - liveCandidateAt <= 2500) liveCandidateCount++;
     else { liveCandidateKey = pickKey; liveCandidateCount = 1; }
     liveCandidateAt = Date.now();
-    if (liveCandidateCount >= 2) { await pauseLiveAutoWithCode(pick.raw, pick.code, text); return; }
+    if (liveCandidateCount >= 1) { await pauseLiveAutoWithCode(pick.raw, pick.code, text); return; }
     setLiveCandidate("候補: <b>" + esc(pick.code) + "</b>" +
       (fuzzy.length ? "（誤読補正でDB候補）" : "（DBに無い候補）") +
       " …もう一度同じ型番が読めたら確定します");
