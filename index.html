@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>バトスピ在庫登録システム ver.1.02（非公式ファンツール）</title>
+<title>バトスピ在庫登録システム ver.1.03（非公式ファンツール）</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: sans-serif; margin: 0; padding: 12px; background: #f4f4f6; color: #222; }
@@ -73,7 +73,7 @@
 </style>
 </head>
 <body>
-<h1>バトスピ在庫登録システム ver.1.02（非公式ファンツール）</h1>
+<h1>バトスピ在庫登録システム ver.1.03（非公式ファンツール）</h1>
 <div class="sub">撮影→型番OCR（端末側で実行）→照合→確認して「登録」ボタン／Enterキーで在庫登録。読み取っただけでは登録されません。読めないカードは「未判定」に溜めて、あとでまとめて確認できます。</div>
 <div id="status"></div>
 <section><label>ボックス名（登録先の箱）</label><select id="boxSelectTop" style="font-size:19px;padding:12px;width:100%"></select><div class="row"><div><input type="text" id="newBoxTop" placeholder="新しい箱番号"></div><div style="flex:0 0 110px"><button id="addBoxTop" class="secondary" style="width:100%">箱を追加</button></div></div></section>
@@ -965,7 +965,8 @@ function lookup() {
        </div>
        ${readLineHTML(currentMatch["型番"])}
        <div class="confirm-summary" id="confirmSummary">${esc(confirmSummaryText())}</div></div>`;
-    const bn = $("bigCardName"); bn.textContent = currentMatch["カード名"] + "（" + currentMatch["型番"] + "）" + ($("noteInput").value ? " ［" + $("noteInput").value + "］" : ""); bn.style.display = "block";
+    const bn = $("bigCardName"); const exist = inventory.filter(r => normalizeCode(r["型番"]) === normalizeCode(currentMatch["型番"]));
+    bn.textContent = currentMatch["カード名"] + "（" + currentMatch["型番"] + "）" + ($("noteInput").value ? " ［" + $("noteInput").value + "］" : "") + (exist.length ? " ／ 登録済み: " + exist.map(r => r["箱番号"] + "に" + r["数量"] + "枚").join("、") : ""); bn.style.display = "block";
     status("照合できました（まだ登録されていません）。内容と数量を確認して「登録する」ボタンかEnterキーで登録してください。");
     const q = $("qtyQuick"); if (!q.value) q.value = "1"; $("qtyInput").value = q.value;
   } else if (code) {
@@ -1103,7 +1104,7 @@ function renderInventory() {
   $("invSummary").textContent = `現在 ${inventory.length} 行 / 合計 ${total} 枚`;
   $("invList").innerHTML = inventory.map((r, i) =>
     `<div class="card"><span class="name">${esc(r["カード名"])}</span>
-     <span class="meta">${esc(r["型番"])} / ${esc(r["色"])} / ${esc(r["レアリティ"])} / コスト${esc(r["コスト"])} / 箱:${esc(r["箱番号"])}${r["備考"] ? " / " + esc(r["備考"]) : ""}${r["確認状況"] === "未照合" ? " / ⚠未照合" : ""}</span><br>
+     <span class="meta">${esc(r["型番"])} / ${esc(r["色"])} / ${esc(r["レアリティ"])} / コスト${esc(r["コスト"])}</span><br><span style="display:inline-block;background:#2563eb;color:#fff;font-weight:bold;padding:4px 12px;border-radius:999px;margin:4px 0">箱: ${esc(r["箱番号"])}</span><span class="meta">${r["備考"] ? " / " + esc(r["備考"]) : ""}${r["確認状況"] === "未照合" ? " / ⚠未照合" : ""}</span><br>
      <button class="small secondary" data-dec="${i}">−</button> <b>${esc(r["数量"])}枚</b>
      <button class="small secondary" data-inc="${i}">＋</button>
      <button class="small danger" data-del="${i}">削除</button></div>`).join("");
