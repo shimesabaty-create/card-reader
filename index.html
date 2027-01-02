@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2563eb">
-<title>バトスピ在庫登録システム ver.1.28（非公式ファンツール）</title>
+<title>バトスピ在庫登録システム ver.1.29（非公式ファンツール）</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: sans-serif; margin: 0; padding: 12px; background: #f4f4f6; color: #222; }
@@ -75,7 +75,7 @@
 </style>
 </head>
 <body>
-<h1>バトスピ在庫登録システム ver.1.28（非公式ファンツール）</h1>
+<h1>バトスピ在庫登録システム ver.1.29（非公式ファンツール）</h1>
 <div class="sub">撮影→型番OCR（端末側で実行）→照合→確認して「登録」ボタン／Enterキーで在庫登録。読み取っただけでは登録されません。読めないカードは「未判定」に溜めて、あとでまとめて確認できます。</div>
 <div id="status"></div>
 <section><label>ボックス名（登録先の箱）</label><select id="boxSelectTop" style="font-size:19px;padding:12px;width:100%"></select><div class="row"><div><input type="text" id="newBoxTop" placeholder="新しい箱番号"></div><div style="flex:0 0 110px"><button id="addBoxTop" class="secondary" style="width:100%">箱を追加</button></div></div></section>
@@ -188,21 +188,39 @@ function normalizeCode(s) {
   return String(s || "").replace(/[Ａ-Ｚａ-ｚ０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).toUpperCase().replace(/[\s\-‐‑–—―ー－]/g, "");
 }
 // OCRテキストから型番候補を抽出する
+let _dbNormCache = null, _dbNormRef = null, _dbNormLen = -1;
+function dbNormList() {
+  let rows = EMBEDDED_DB;
+  try { if (typeof db !== "undefined" && Array.isArray(db) && db.length) rows = db; } catch (e) {}
+  if (_dbNormRef !== rows || _dbNormLen !== rows.length) {
+    _dbNormRef = rows; _dbNormLen = rows.length;
+    _dbNormCache = rows.map(r => ({ code: r["型番"], key: normalizeCode(r["型番"]) }));
+  }
+  return _dbNormCache;
+}
 function extractCodes(text) {
   const t = String(text || "").toUpperCase()
     .replace(/[Ａ-Ｚ０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
     .replace(/[‐‑–—―]/g, "-");
-  const seen0 = new Set(), out0 = [];
+  const entries = []; // {raw, start, end, order}
+  let order = 0;
+  const addEntry = (raw, start, end) => {
+    raw = String(raw).replace(/\s+/g, " ").trim();
+    if (raw) entries.push({ raw, start, end, order: order++ });
+  };
+  // 数字始まり型番を最優先（26RDB01-001等）。数字位置のO/I誤読（26RDBO1-001）も直す。
+  for (const m of t.matchAll(/\b([0-9OI]{2})([A-Z]{2,4})([0-9OI]{2})-([A-Z]{0,2})([0-9OI]{2,3})\b/g)) {
+    const dig = s => s.replace(/O/g, "0").replace(/I/g, "1");
+    addEntry(dig(m[1]) + m[2] + dig(m[3]) + "-" + m[4] + dig(m[5]), m.index, m.index + m[0].length);
+  }
   // BS19〜BS30の右下表記: BS24-U 112/114 / BS20 C 001/084 / BS25-C 001/083
-  // 総枚数は BS19・BS24=114、BS20〜23=84、BS25〜30=83。弾番号が読めれば型番に直結する。
   for (const m of t.matchAll(/\bBS(19|2\d|30)[-\s]?([CURM])?\s*(\d{3})\s*\/\s*(?:114|084|083)\b/g)) {
-    const code = "BS" + m[1] + "-" + m[3];
-    if (!seen0.has(code)) { seen0.add(code); out0.push(code); }
+    addEntry("BS" + m[1] + "-" + m[3], m.index, m.index + m[0].length);
   }
   const patterns = [
     /\b[A-Z]{2,4}\d{1,2}[-\s]?RV[-\s]?[A-Z]?\d{2,3}\b/g,   // BS38-RV X01
     /\b[A-Z]{2,4}\d{1,2}-\d{1,2}TH[A-Z]\d{2}\b/g,           // BS45-10thX01
-    /\d{2}[A-Z]{2,4}\d{2}-[A-Z]{0,2}\d{2,3}\b/g, /BS\d{1,2}-[A-Z]{1,2}\d{2}\b/g, /BS\d{1,2}-\d{2,3}\b/g, /[A-Z]{1,4}\d{1,2}-[A-Z]{1,2}\d{2}\b/g,               // BS64-X07, PB02-G08, BS71-CP08
+    /BS\d{1,2}-[A-Z]{1,2}\d{2}\b/g, /BS\d{1,2}-\d{2,3}\b/g, /[A-Z]{1,4}\d{1,2}-[A-Z]{1,2}\d{2}\b/g,
     /[A-Z]{1,4}\d{1,2}-\d{2,3}\b/g,                       // SJ17-05, BS48-004, P18-07
     /\b[A-Z]{2,4}\d{1,2}\s[A-Z]\d{2}\b/g,                   // BS64 X07（ハイフン読み落とし）
     /\bX\d{2}-\d{2}\b/g,                                    // X13-11
@@ -214,13 +232,52 @@ function extractCodes(text) {
     /\bPX\d{2}\b/g,                                           // PX01
     /\bX\d{3}[A-Z]?\b/g                                     // X003A, X016
   ];
-  const seen = new Set(out0.map(normalizeCode)), out = out0.slice();
   for (const re of patterns) {
-    for (const m of t.matchAll(re)) {
-      const raw = m[0].replace(/\s+/g, " ").trim();
-      const key = normalizeCode(raw);
-      if (!seen.has(key)) { seen.add(key); out.push(raw); }
+    for (const m of t.matchAll(re)) addEntry(m[0], m.index, m.index + m[0].length);
+  }
+  // 重複除去（優先順位の早いものを残す）
+  const seen = new Set(), uniq = [];
+  for (const e of entries) {
+    const key = normalizeCode(e.raw);
+    if (!seen.has(key)) { seen.add(key); uniq.push(e); }
+  }
+  const dbList = dbNormList();
+  const dbKeys = new Set(dbList.map(r => r.key));
+  for (const e of uniq) e.inDB = dbKeys.has(normalizeCode(e.raw));
+  // 部分一致の処理: DBに無い候補がDB型番の末尾部分なら、
+  // 一意に決まれば完全な型番へ昇格（RDB01-001→26RDB01-001）、複数候補なら部分一致として捨てる（01-001等）。
+  const kept = [];
+  for (const e of uniq) {
+    if (!e.inDB) {
+      const key = normalizeCode(e.raw).replace(/O/g, "0").replace(/I/g, "1");
+      if (key.length >= 5) {
+        const suffixHits = dbList.filter(r => r.key.length > key.length && r.key.endsWith(key));
+        if (suffixHits.length === 1) { e.raw = suffixHits[0].code; e.inDB = true; }
+        else if (suffixHits.length > 1) continue; // 部分一致はDBに存在する場合のみ採用
+      }
+      // 断片らしい形（O1-001等）はDBに無い限り採用しない
+      if (!e.inDB && /^[A-Z]?\d{1,2}-\d{3}$/.test(e.raw)) continue;
     }
+    kept.push(e);
+  }
+  // 包含関係: 長い候補の中の部分一致は、DBにある場合のみ残す。
+  // 逆にDB候補を含むだけの長い非DB候補（XBS77-AX03等）は捨てる。
+  const contains = (a, b) => a.start <= b.start && a.end >= b.end && (a.end - a.start) > (b.end - b.start);
+  const filtered = kept.filter(e => {
+    if (kept.some(o => o !== e && o.inDB && contains(o, e))) return false;
+    if (!e.inDB && kept.some(o => o !== e && contains(o, e))) return false;
+    if (!e.inDB && kept.some(o => o !== e && o.inDB && contains(e, o))) return false;
+    return true;
+  });
+  // DB直撃・数字始まりを前に
+  filtered.sort((a, b) =>
+    (Number(b.inDB) - Number(a.inDB)) ||
+    (Number(/^\d/.test(b.raw)) - Number(/^\d/.test(a.raw))) ||
+    (a.order - b.order));
+  const out = [], seen2 = new Set();
+  for (const e of filtered) {
+    const key = normalizeCode(e.raw);
+    if (!seen2.has(key)) { seen2.add(key); out.push(e.raw); }
   }
   return out;
 }
