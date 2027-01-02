@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>バトスピ在庫登録システム ver.1.20（非公式ファンツール）</title>
+<title>バトスピ在庫登録システム ver.1.21（非公式ファンツール）</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: sans-serif; margin: 0; padding: 12px; background: #f4f4f6; color: #222; }
@@ -73,7 +73,7 @@
 </style>
 </head>
 <body>
-<h1>バトスピ在庫登録システム ver.1.20（非公式ファンツール）</h1>
+<h1>バトスピ在庫登録システム ver.1.21（非公式ファンツール）</h1>
 <div class="sub">撮影→型番OCR（端末側で実行）→照合→確認して「登録」ボタン／Enterキーで在庫登録。読み取っただけでは登録されません。読めないカードは「未判定」に溜めて、あとでまとめて確認できます。</div>
 <div id="status"></div>
 <section><label>ボックス名（登録先の箱）</label><select id="boxSelectTop" style="font-size:19px;padding:12px;width:100%"></select><div class="row"><div><input type="text" id="newBoxTop" placeholder="新しい箱番号"></div><div style="flex:0 0 110px"><button id="addBoxTop" class="secondary" style="width:100%">箱を追加</button></div></div></section>
@@ -192,7 +192,7 @@ function extractCodes(text) {
   const patterns = [
     /\b[A-Z]{2,4}\d{1,2}[-\s]?RV[-\s]?[A-Z]?\d{2,3}\b/g,   // BS38-RV X01
     /\b[A-Z]{2,4}\d{1,2}-\d{1,2}TH[A-Z]\d{2}\b/g,           // BS45-10thX01
-    /[A-Z]{1,4}\d{1,2}-[A-Z]{1,2}\d{2}\b/g,               // BS64-X07, PB02-G08, BS71-CP08
+    /BS\d{1,2}-[A-Z]{1,2}\d{2}\b/g, /[A-Z]{1,4}\d{1,2}-[A-Z]{1,2}\d{2}\b/g,               // BS64-X07, PB02-G08, BS71-CP08
     /[A-Z]{1,4}\d{1,2}-\d{2,3}\b/g,                       // SJ17-05, BS48-004, P18-07
     /\b[A-Z]{2,4}\d{1,2}\s[A-Z]\d{2}\b/g,                   // BS64 X07（ハイフン読み落とし）
     /\bX\d{2}-\d{2}\b/g,                                    // X13-11
