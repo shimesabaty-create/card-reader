@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>バトスピ在庫登録システム ver.1.22（非公式ファンツール）</title>
+<title>バトスピ在庫登録システム ver.1.23（非公式ファンツール）</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: sans-serif; margin: 0; padding: 12px; background: #f4f4f6; color: #222; }
@@ -73,7 +73,7 @@
 </style>
 </head>
 <body>
-<h1>バトスピ在庫登録システム ver.1.22（非公式ファンツール）</h1>
+<h1>バトスピ在庫登録システム ver.1.23（非公式ファンツール）</h1>
 <div class="sub">撮影→型番OCR（端末側で実行）→照合→確認して「登録」ボタン／Enterキーで在庫登録。読み取っただけでは登録されません。読めないカードは「未判定」に溜めて、あとでまとめて確認できます。</div>
 <div id="status"></div>
 <section><label>ボックス名（登録先の箱）</label><select id="boxSelectTop" style="font-size:19px;padding:12px;width:100%"></select><div class="row"><div><input type="text" id="newBoxTop" placeholder="新しい箱番号"></div><div style="flex:0 0 110px"><button id="addBoxTop" class="secondary" style="width:100%">箱を追加</button></div></div></section>
@@ -189,6 +189,13 @@ function extractCodes(text) {
   const t = String(text || "").toUpperCase()
     .replace(/[Ａ-Ｚ０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
     .replace(/[‐‑–—―]/g, "-");
+  const seen0 = new Set(), out0 = [];
+  // BS19〜BS30の右下表記: BS24-U 112/114 / BS20 C 001/084 / BS25-C 001/083
+  // 総枚数は BS19・BS24=114、BS20〜23=84、BS25〜30=83。弾番号が読めれば型番に直結する。
+  for (const m of t.matchAll(/\bBS(19|2\d|30)[-\s]?([CURM])?\s*(\d{3})\s*\/\s*(?:114|084|083)\b/g)) {
+    const code = "BS" + m[1] + "-" + m[3];
+    if (!seen0.has(code)) { seen0.add(code); out0.push(code); }
+  }
   const patterns = [
     /\b[A-Z]{2,4}\d{1,2}[-\s]?RV[-\s]?[A-Z]?\d{2,3}\b/g,   // BS38-RV X01
     /\b[A-Z]{2,4}\d{1,2}-\d{1,2}TH[A-Z]\d{2}\b/g,           // BS45-10thX01
@@ -204,7 +211,7 @@ function extractCodes(text) {
     /\bPX\d{2}\b/g,                                           // PX01
     /\bX\d{3}[A-Z]?\b/g                                     // X003A, X016
   ];
-  const seen = new Set(), out = [];
+  const seen = new Set(out0.map(normalizeCode)), out = out0.slice();
   for (const re of patterns) {
     for (const m of t.matchAll(re)) {
       const raw = m[0].replace(/\s+/g, " ").trim();
@@ -552,7 +559,7 @@ async function runLiveAutoFrame() {
     let codes = extractCodes(text);
     if (!codes.length) { const fz = fuzzyFromText(text); if (fz) codes = [fz]; }
     if (!codes.length) {
-      const oldFull = String(text).match(/(\d{2})\s*([A-Z])\s*(\d{3})\s*\/\s*(\d{3})/);
+      const oldFull = String(text).toUpperCase().match(/\bBS(19|2\d|30)[-\s]?([CURM])?\s*(\d{3})\s*\/\s*(114|084|083)\b/);
       if (oldFull) {
         const guess = "BS" + oldFull[1] + "-" + oldFull[3];
         if (findInDB(guess)) codes = [guess];
@@ -572,7 +579,7 @@ async function runLiveAutoFrame() {
           const dm = String(dr.data.text).match(/(0[1-9]|1[0-8])/);
           if (dm) { const guess = "BS" + dm[1] + "-" + num; if (findInDB(guess)) codes = [guess]; }
         } catch(e) {}
-        const setTotals = {BS01:149,BS02:111,BS03:149,BS04:114,BS05:84,BS06:114,BS07:84,BS08:84,BS09:84,BS10:114,BS11:84,BS12:84,BS13:84,BS14:114,BS15:84,BS16:84,BS17:84,BS18:84,SD06:17};
+        const setTotals = {BS01:149,BS02:111,BS03:149,BS04:114,BS05:84,BS06:114,BS07:84,BS08:84,BS09:84,BS10:114,BS11:84,BS12:84,BS13:84,BS14:114,BS15:84,BS16:84,BS17:84,BS18:84,BS19:114,BS20:84,BS21:84,BS22:84,BS23:84,BS24:114,BS25:83,BS26:83,BS27:83,BS28:83,BS29:83,BS30:83,SD06:17};
         let cands = db.filter(r => normalizeCode(r["型番"]).endsWith(num) && /-/.test(r["型番"]));
         const byTotal = cands.filter(r => setTotals[r["型番"].split("-")[0]] === Number(old[3]));
         if (byTotal.length) cands = byTotal;
