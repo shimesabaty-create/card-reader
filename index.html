@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>バトスピ在庫登録システム ver.1.21（非公式ファンツール）</title>
+<title>バトスピ在庫登録システム ver.1.22（非公式ファンツール）</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: sans-serif; margin: 0; padding: 12px; background: #f4f4f6; color: #222; }
@@ -73,7 +73,7 @@
 </style>
 </head>
 <body>
-<h1>バトスピ在庫登録システム ver.1.21（非公式ファンツール）</h1>
+<h1>バトスピ在庫登録システム ver.1.22（非公式ファンツール）</h1>
 <div class="sub">撮影→型番OCR（端末側で実行）→照合→確認して「登録」ボタン／Enterキーで在庫登録。読み取っただけでは登録されません。読めないカードは「未判定」に溜めて、あとでまとめて確認できます。</div>
 <div id="status"></div>
 <section><label>ボックス名（登録先の箱）</label><select id="boxSelectTop" style="font-size:19px;padding:12px;width:100%"></select><div class="row"><div><input type="text" id="newBoxTop" placeholder="新しい箱番号"></div><div style="flex:0 0 110px"><button id="addBoxTop" class="secondary" style="width:100%">箱を追加</button></div></div></section>
@@ -320,6 +320,50 @@ $("shotBtn").addEventListener("click", () => {
 
 // ---------- ライブ自動読み取り ----------
 // ガイド枠はカード比率（63:88）で映像中央に置く。戻り値は映像ピクセル座標。
+
+// 旧カード（BS01〜BS18）アイコン＋飾り数字のテンプレート判別。
+// 公式画像そのものは埋め込まず、24x12平均ハッシュ（特徴量）だけを持つ。
+const OLD_ICON_HASH = ["fffffffffffffffeffffc93fff094b0130c81e5faeff0f8eff8f9c013fc00030c8c0c930", "ffff0ffff81bff8077fe03c7f8380f30001ef000e6e00f0ee0001c4fe070703fc0ff1800", "fffffffffffffff8dfff805fff804f01f04cbfe046ffc18eff821e009a66009006c0c013", "fffffffffffffffffffffefffff4f300e1383f801eff003efc205808603005c030838c10", "ffffffffffffffffffe7f9ffe3f1fe21e536e0cd06e0c81c3019d83003f8e04600806400", "fffffffffffffffffffff7fffbf3f00fb37cf8c0c6f1c1e218000603c0f8019260f373b0", "ffffffffffffffffffffbe7fdf98fc1f818cf8043efc38fe0e7e0e08703c100380ff0200", "ffffffffffffffffffffffffe1de3030d838fc48fefe43fec0001880880c818e0cc38b08", "fffffffffffffc03fff30077f4f8882beb1ceb002eeb80d6ea00641180ea160068fc6bd4", "fffffffffffffffffffffbffce13f098f3fcf3e1fe36001e2780704040c0e7c0c0f38c40", "ffffffffffffffffffffe7ff8de7b0066638fe7e7effdffc0f8f3804010e0303c0d30680", "fffffffff1ffffc03ffffe1f87ff0c07df84ff0f86fe03860f0f8607df8407df04c27e08", "fffffffffffffffffffe79ff3019f001f8fc87000e83801e99c0381c6060330020318620", "ffffffffffffffeffffce77ffe0070060078fe3c7ef83c1e9e3c78020040020040f2c340", "ffffffffffffffffffffffff9fa6fc0d04d8fe003eff32fe08ff9810000c200003c0000f", "fffffffffffffffffffff9ffc071f800786cffd84eff900e03800e07c036060006f7800c", "fffffffffffffffffffdfffff1fff0c3fffc0001fe3f801e0000f8c3ff80f30000f18000", "fffffffff1ffff803fff550f86842c0436c6fc0016fc6ec20c26c20420960436c4fe842c"];
+function matchOldIcon(total) {
+  try {
+    const v = $("video"), g = liveGuideRect();
+    if (!v || !g) return null;
+    const totals = [149,111,149,114,84,114,84,84,84,114,84,84,84,114,84,84,84,84];
+    const candIdx = OLD_ICON_HASH.map((h,i)=>i).filter(i => !total || totals[i] === Number(total));
+    if (!candIdx.length) return null;
+    const tc = document.createElement("canvas"); tc.width = 24; tc.height = 12;
+    const tctx = tc.getContext("2d", { willReadFrequently: true });
+    let best = null, bestD = 999, secondD = 999;
+    for (const wf of [0.16, 0.20, 0.25, 0.31]) {
+      const ww = g.w * wf, wh = ww / 1.67;
+      if (wh > g.h * 1.2) continue;
+      for (let xf = 0; xf <= 0.62; xf += 0.04) {
+        for (const yf of [-0.15, 0, 0.15, 0.3]) {
+          const sx = g.x + g.w * xf, sy = g.y + (g.h - wh) / 2 + g.h * yf;
+          tctx.drawImage(v, sx, sy, ww, wh, 0, 0, 24, 12);
+          const px = tctx.getImageData(0, 0, 24, 12).data;
+          const gray = []; let sum = 0;
+          for (let i = 0; i < px.length; i += 4) { const gr = 0.299*px[i] + 0.587*px[i+1] + 0.114*px[i+2]; gray.push(gr); sum += gr; }
+          const mean = sum / gray.length;
+          let bits = "";
+          for (const gr of gray) bits += gr > mean ? "1" : "0";
+          for (const idx of candIdx) {
+            const th = OLD_ICON_HASH[idx]; let d = 0;
+            for (let b = 0; b < 288; b++) {
+              const tb = (parseInt(th[Math.floor(b/4)], 16) >> (3 - (b % 4))) & 1;
+              if (tb !== Number(bits[b])) d++;
+            }
+            if (d < bestD) { secondD = bestD; bestD = d; best = idx; }
+            else if (d < secondD && idx !== best) secondD = d;
+          }
+        }
+      }
+    }
+    if (best !== null && bestD <= 85 && secondD - bestD >= 12)
+      return "BS" + String(best + 1).padStart(2, "0");
+  } catch(e) {}
+  return null;
+}
 function liveGuideRect() {
   const v = $("video"), vw = v.videoWidth, vh = v.videoHeight;
   if (!vw || !vh) return null;
@@ -516,8 +560,10 @@ async function runLiveAutoFrame() {
       const old = codes.length ? null : String(text).match(/([A-Z])?\s*(\d{3})\s*\/\s*(\d{3})/);
       if (old) {
         const num = old[2], rarity = old[1] || "";
+        const iconSet = matchOldIcon(old[3]);
+        if (iconSet) { const guess = iconSet + "-" + num; if (findInDB(guess)) codes = [guess]; }
         try {
-          if (eternalMode) throw new Error("skip digit pass in E mode");
+          if (eternalMode || codes.length) throw new Error("skip digit pass");
           const g3 = liveGuideRect();
           const dc = makeCanvas(g3.x, g3.y, g3.w * 0.45, g3.h, "gray", 3);
           await worker.setParameters({ tessedit_char_whitelist: "0123456789", tessedit_pageseg_mode: "7" });
