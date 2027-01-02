@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>バトスピ在庫登録システム ver.1.18（非公式ファンツール）</title>
+<title>バトスピ在庫登録システム ver.1.19（非公式ファンツール）</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: sans-serif; margin: 0; padding: 12px; background: #f4f4f6; color: #222; }
@@ -73,7 +73,7 @@
 </style>
 </head>
 <body>
-<h1>バトスピ在庫登録システム ver.1.18（非公式ファンツール）</h1>
+<h1>バトスピ在庫登録システム ver.1.19（非公式ファンツール）</h1>
 <div class="sub">撮影→型番OCR（端末側で実行）→照合→確認して「登録」ボタン／Enterキーで在庫登録。読み取っただけでは登録されません。読めないカードは「未判定」に溜めて、あとでまとめて確認できます。</div>
 <div id="status"></div>
 <section><label>ボックス名（登録先の箱）</label><select id="boxSelectTop" style="font-size:19px;padding:12px;width:100%"></select><div class="row"><div><input type="text" id="newBoxTop" placeholder="新しい箱番号"></div><div style="flex:0 0 110px"><button id="addBoxTop" class="secondary" style="width:100%">箱を追加</button></div></div></section>
@@ -345,7 +345,7 @@ function updateLiveGuide() {
   el.style.height = (g.h * s * zoom) + "px";
 }
 let eternalMode=false;
-function setMode(e){eternalMode=e;$("modeE").className=e?"":"secondary";$("modeS").className=e?"secondary":"";status(e?"エターナル（E）モードにしました。":"スタンダード（S）モードにしました。");}
+function setMode(e){eternalMode=e;$("modeE").className=e?"":"secondary";$("modeS").className=e?"secondary":"";if(e){status("エターナル（E）モードにしました。PaddleOCRを準備しています（初回のみモデル約31MBをダウンロード、以降はキャッシュ）。");getPaddleOcr().then(()=>{if(eternalMode)status("エターナル（E）モード: PaddleOCRの準備ができました。");}).catch(err=>{if(eternalMode)status("PaddleOCRを読み込めませんでした: "+err.message+"（ネット接続を確認してEを押し直してください）");});}else status("スタンダード（S）モードにしました。");}
 $("modeE").addEventListener("click",()=>setMode(true));
 $("modeS").addEventListener("click",()=>setMode(false));
 $("bigCardName").addEventListener("click",()=>{ if($("bigCardName").style.display!=="none") $("addBtnQuick").click(); });
@@ -375,10 +375,11 @@ function scheduleLiveAuto(delay) {
 }
 function resetLiveStreak() { liveCandidateKey = ""; liveCandidateCount = 0; liveCandidateAt = 0; }
 async function startLiveAuto() {
-  if (typeof Tesseract === "undefined") {
+  if (!eternalMode && typeof Tesseract === "undefined") {
     status("OCRライブラリを読み込めませんでした。ネット接続を確認してください（初回のみCDNから取得します）。");
     return;
   }
+  if (eternalMode) { try { status("PaddleOCRを準備しています（初回のみモデル約31MBをダウンロード、以降はキャッシュ）…"); await getPaddleOcr(); } catch (e) { status("PaddleOCRを読み込めませんでした: " + e.message + "（ネット接続を確認してください）"); return; } }
   if (!(await startLiveCamera())) return;
   liveAutoEnabled = true; liveAutoPaused = false;
   resetLiveStreak(); liveNoCandidateStreak = 0;
@@ -454,11 +455,11 @@ async function pauseLiveAutoWithCode(rawCode, codeToLookup, text, multiple) {
     if (!autoNote) {
       // 型番の下の小さい表記（SECRET等）だけ、色成分で大きく読み直す
       try {
-        const v = $("video"), g = liveGuideRect(), worker = await getOcrWorker();
-        for (const variant of ["color", "channel", "invert"]) {
+        const v = $("video"), g = liveGuideRect(), worker = eternalMode ? null : await getOcrWorker();
+        for (const variant of (eternalMode ? ["raw"] : ["color", "channel", "invert"])) {
           const canvas = makeCanvasFrom(v, g.vw, g.vh, g.x / g.vw, (g.y + g.h * 0.35) / g.vh, (g.x + g.w) / g.vw, Math.min(g.vh, g.y + g.h * 1.25) / g.vh, variant, { targetWidth: 1200, maxHeight: 400 });
-          const r2 = await worker.recognize(canvas);
-          const up2 = String(r2.data.text || "").toUpperCase().replace(/[^A-Z]/g, "");
+          const t2 = eternalMode ? await paddleRecognize(canvas) : (await worker.recognize(canvas)).data.text;
+          const up2 = String(t2 || "").toUpperCase().replace(/[^A-Z]/g, "");
           if (up2.includes("NOTFORSALE") || up2.includes("NOTFORSAL")) { autoNote = "NOT FOR SALE"; break; }
           if (up2.includes("SECRET") || up2.includes("SECRE") || up2.includes("SECR") || up2.includes("ECRET")) { autoNote = "シークレット"; break; }
         }
@@ -495,16 +496,15 @@ async function runLiveAutoFrame() {
     if (mode === 5) variant = "channel";
     if (mode === 6) variant = "invert";
     if (mode === 7) variant = "gray";
-    if (eternalMode) variant = ["gray","otsu","gray","otsu","gray","otsu"][n % 6];
+    if (eternalMode) variant = "raw"; // EモードはPaddleOCR用に加工なしのカラー画像を渡す
     const x1 = Math.min(g.vw, g.x + g.w + (mode === 2 ? g.w * 0.06 : 0));
     const y1 = Math.min(g.vh, g.y + (mode >= 6 ? g.h * 0.55 : g.h) + (mode === 2 ? g.h * 0.25 : 0));
     const canvas = makeCanvasFrom(v, g.vw, g.vh,
       x0 / g.vw, y0 / g.vh, x1 / g.vw, y1 / g.vh, variant,
       { targetWidth: eternalMode ? 1400 : 900, maxHeight: eternalMode ? 450 : 300 });
-    const worker = await getOcrWorker();
-    const r = await worker.recognize(canvas);
+    const worker = eternalMode ? null : await getOcrWorker();
+    const text = eternalMode ? await paddleRecognize(canvas) : ((await worker.recognize(canvas)).data.text || "");
     if (!liveAutoEnabled || liveAutoPaused) return;   // OCR中に止められた場合
-    const text = r.data.text || "";
     let codes = extractCodes(text);
     if (!codes.length) { const fz = fuzzyFromText(text); if (fz) codes = [fz]; }
     if (!codes.length) {
@@ -517,6 +517,7 @@ async function runLiveAutoFrame() {
       if (old) {
         const num = old[2], rarity = old[1] || "";
         try {
+          if (eternalMode) throw new Error("skip digit pass in E mode");
           const g3 = liveGuideRect();
           const dc = makeCanvas(g3.x, g3.y, g3.w * 0.45, g3.h, "gray", 3);
           await worker.setParameters({ tessedit_char_whitelist: "0123456789", tessedit_pageseg_mode: "7" });
@@ -656,6 +657,7 @@ function makeCanvasFrom(img, srcW, srcH, xFrom, yFrom, xTo, yTo, variant, opts) 
   ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, sx, sy, sw, sh, pad, pad, c.width - pad * 2, c.height - pad * 2);
+  if (variant === "raw") return c; // PaddleOCR用: 加工なしカラー
   const data = ctx.getImageData(0, 0, c.width, c.height), d = data.data;
   const gray = new Uint8Array(c.width * c.height);
   const hist = new Array(256).fill(0);
@@ -756,6 +758,25 @@ function getOcrWorker() {
   }
   return ocrWorkerPromise;
 }
+// Eモード専用: PaddleOCR（公式JS SDK）をCDNから遅延読み込みする。
+// Sモードでは一切読み込まない。モデル(PP-OCRv6 small, en)は初回のみ約31MBダウンロードされ、
+// ブラウザキャッシュに残る前提。画像は端末内で処理され、外部へ送信されない。
+let paddleOcrPromise = null;
+function getPaddleOcr() {
+  if (!paddleOcrPromise) {
+    paddleOcrPromise = (async () => {
+      const mod = await import("https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm");
+      return await mod.PaddleOCR.create({ lang: "en", ocrVersion: "PP-OCRv6", ortOptions: { backend: "auto" } });
+    })().catch(e => { paddleOcrPromise = null; throw e; });
+  }
+  return paddleOcrPromise;
+}
+async function paddleRecognize(canvas) {
+  const ocr = await getPaddleOcr();
+  const out = await ocr.predict(canvas, { textDetBoxThresh: 0.4, textDetUnclipRatio: 1.8, textRecScoreThresh: 0 });
+  const result = Array.isArray(out) ? out[0] : out;
+  return ((result && result.items) || []).map(it => it.text || "").join("\n");
+}
 // ページ読み込み後のアイドル時にworkerを事前初期化しておく（失敗してもOCR時に再試行する）
 function prewarmOcr() {
   if (typeof Tesseract === "undefined") return;
@@ -767,12 +788,12 @@ window.addEventListener("load", () => { prewarmOcr(); $("video").style.transform
 $("ocrBtn").addEventListener("click", async () => {
   stopLiveAuto();
   if (!currentImage) return;
-  if (typeof Tesseract === "undefined") {
+  if (!eternalMode && typeof Tesseract === "undefined") {
     status("OCRライブラリを読み込めませんでした。ネット接続を確認してください（初回のみCDNから取得します）。");
     return;
   }
   $("ocrBtn").disabled = true;
-  status("OCR実行中…（端末側で処理しています）");
+  status(eternalMode ? "PaddleOCR実行中…（初回はモデル約31MBのダウンロードがあります）" : "OCR実行中…（端末側で処理しています）");
   try {
     const mode = $("ocrMode").value;
     const cropY = $("cropRange").value / 100;
@@ -790,13 +811,13 @@ $("ocrBtn").addEventListener("click", async () => {
       targets.push([0, 0.86, 1, 1, "invert"]);         // 反転フォールバック
     }
     if (mode !== "bottom") targets.push([0, cropY, 1, 1, "gray"]);
-    const worker = await getOcrWorker();
+    const worker = eternalMode ? null : await getOcrWorker();
     let text = "", codes = [];
     for (let i = 0; i < targets.length; i++) {
       const t = targets[i];
-      status("OCR実行中…（" + (i + 1) + "/" + targets.length + "）");
-      const r = await worker.recognize(makeCanvas(t[0], t[1], t[2], t[3], t[4]));
-      text += r.data.text + "\n";
+      status((eternalMode ? "PaddleOCR" : "OCR") + "実行中…（" + (i + 1) + "/" + targets.length + "）");
+      text += (eternalMode ? await paddleRecognize(makeCanvas(t[0], t[1], t[2], t[3], "raw"))
+                           : (await worker.recognize(makeCanvas(t[0], t[1], t[2], t[3], t[4]))).data.text) + "\n";
       codes = extractCodes(text);
       if (codes.length) break;
     }
