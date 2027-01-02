@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>バトスピ在庫登録システム ver.1.07（非公式ファンツール）</title>
+<title>バトスピ在庫登録システム ver.1.08（非公式ファンツール）</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: sans-serif; margin: 0; padding: 12px; background: #f4f4f6; color: #222; }
@@ -73,7 +73,7 @@
 </style>
 </head>
 <body>
-<h1>バトスピ在庫登録システム ver.1.07（非公式ファンツール）</h1>
+<h1>バトスピ在庫登録システム ver.1.08（非公式ファンツール）</h1>
 <div class="sub">撮影→型番OCR（端末側で実行）→照合→確認して「登録」ボタン／Enterキーで在庫登録。読み取っただけでは登録されません。読めないカードは「未判定」に溜めて、あとでまとめて確認できます。</div>
 <div id="status"></div>
 <section><label>ボックス名（登録先の箱）</label><select id="boxSelectTop" style="font-size:19px;padding:12px;width:100%"></select><div class="row"><div><input type="text" id="newBoxTop" placeholder="新しい箱番号"></div><div style="flex:0 0 110px"><button id="addBoxTop" class="secondary" style="width:100%">箱を追加</button></div></div></section>
@@ -83,7 +83,7 @@
   <label class="filebtn" for="fileInput">📷 写真を撮る／選ぶ</label>
   <input type="file" id="fileInput" accept="image/*" capture="environment" hidden>
   <button class="secondary" id="liveBtn">ライブカメラ</button>
-  <button id="eternalBtn" class="secondary" style="width:100%;margin-bottom:8px">通常モード（タップでエターナル専用）</button>
+  <div class="row" style="margin-bottom:8px"><div><button id="modeS" style="width:100%;font-size:20px;padding:12px">S</button></div><div><button id="modeE" class="secondary" style="width:100%;font-size:20px;padding:12px">E</button></div></div>
   <button id="autoBtn">▶ 自動読み取り開始</button>
   <button class="secondary" id="autoStopBtn" style="display:none">自動を止める</button>
   <button id="shotBtn" style="display:none">この画面を撮影</button>
@@ -345,7 +345,9 @@ function updateLiveGuide() {
   el.style.height = (g.h * s * zoom) + "px";
 }
 let eternalMode=false;
-$("eternalBtn").addEventListener("click",()=>{eternalMode=!eternalMode;$("eternalBtn").textContent=eternalMode?"エターナル専用モード（タップで通常）":"通常モード（タップでエターナル専用）";$("eternalBtn").className=eternalMode?"":"secondary";status(eternalMode?"エターナル専用モードにしました。":"通常モードにしました。");});
+function setMode(e){eternalMode=e;$("modeE").className=e?"":"secondary";$("modeS").className=e?"secondary":"";status(e?"エターナル（E）モードにしました。":"スタンダード（S）モードにしました。");}
+$("modeE").addEventListener("click",()=>setMode(true));
+$("modeS").addEventListener("click",()=>setMode(false));
 $("guideRange").addEventListener("input", updateLiveGuide);
 $("zoomRange").addEventListener("input", async () => {
   const zoom = Number($("zoomRange").value) / 10;
